@@ -614,7 +614,7 @@
       <VxeColgroup
         :title="$t('components.installTable.loginInfo')"
         align="center"
-        v-if="type !== 'offline' && (type !== 'manual' || showManualLogin)"
+        v-if="type !== 'offline' && (type !== 'manual' || showManualLogin || isManualAgent)"
       >
         <VxeColumn
           field="login_ip"
@@ -670,7 +670,7 @@
           field="login_port"
           :title="$t('components.installTable.port')"
           :min-width="120"
-          :visible="settings.checked.includes('login_port')"
+          :visible="!isManualAgent && settings.checked.includes('login_port')"
           v-if="releaseType !== 'proxy' || isReinstall || settings.checked.includes('login_port')"
           :edit-render="{ name: 'VxeInput' }"
         >
@@ -738,7 +738,7 @@
           field="login_user"
           :title="$t('components.installTable.account')"
           :min-width="150"
-          :visible="settings.checked.includes('login_user')"
+          :visible="!isManualAgent && settings.checked.includes('login_user')"
           v-if="releaseType !== 'proxy' || isReinstall || settings.checked.includes('login_user')"
           :edit-render="{ name: 'VxeInput' }"
         >
@@ -777,7 +777,7 @@
           :min-width="110"
           field="is_sudo"
           :visible="settings.checked.includes('is_sudo')"
-          v-if="type !== 'manual'"
+          v-if="type !== 'manual' || isManualAgent"
           :edit-render="{ name: 'VxeInput' }"
         >
           <template #header>
@@ -1349,6 +1349,7 @@ const type = computed(() => (props.releaseType === 'proxy'
   : mainStore.agentSetupType));
 
 const showManualLogin = computed(() => type.value === 'manual' && props.releaseType === 'proxy' && !props.isReinstall);
+const isManualAgent = computed(() => type.value === 'manual' && props.releaseType === 'agent' && !props.isUpgrade);
 
 const { getError, setError, clearError, clearAllErrors, shiftErrors } = useTableErrors();
 
@@ -1471,9 +1472,9 @@ const clearSiblingIpError = (
   clearError(rowIndex, siblingField);
 };
 
-// sudo 提权联动：类 Unix 系统登录账号非 root 时自动开启；Windows 不支持则强制关闭
+// Manual Agent installs require an explicit choice, even for prefilled non-root accounts.
 const syncSudoState = (row: any) => {
-  if (row.os_type === 'windows') {
+  if (row.os_type === 'windows' || isManualAgent.value) {
     row.is_sudo = false;
     return;
   }
@@ -2045,6 +2046,7 @@ watch(
 
 watch(() => type.value, () => {
   clearAllErrors();
+  if (isManualAgent.value) tableData.value?.forEach(syncSudoState);
 }, { immediate: true });
 
 defineExpose({ tableValidate, showSetting });
