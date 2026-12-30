@@ -628,6 +628,8 @@ const handleSetup = async () => {
     const { pending_host_ids, status, bk_networkunit_id, __row_id, credit, ...rest } = item;
     return {
       ...rest,
+      // Manual installs hide the sudo switch, so ignore any prefilled or inferred value.
+      is_sudo: props.isManual ? false : item.is_sudo,
       // install_method 为 auto（自动）时，后端协议要求传空字符串
       install_method: item.install_method === 'auto' ? '' : item.install_method,
       bk_networkunit_id: Number(bk_networkunit_id),
